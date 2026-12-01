@@ -49,7 +49,16 @@ st.caption(
 # Load models
 try:
 
+    try:
     rf_model, xgb_model = load_models()
+    st.success("Models Loaded Successfully!")
+
+except Exception as e:
+    st.error("Model Loading Failed")
+    st.write("Error Type:", type(e).__name__)
+    st.write("Error Details:", str(e))
+    st.exception(e)
+    st.stop()
 
     st.success(
         "Machine Learning Models Loaded Successfully!"
