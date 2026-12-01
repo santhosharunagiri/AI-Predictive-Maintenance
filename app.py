@@ -16,8 +16,8 @@ st.set_page_config(
 BASE_DIR = Path(__file__).resolve().parent
 
 # Model file paths
-RF_PATH = BASE_DIR / "models" / "random_forest.pkl"
-XGB_PATH = BASE_DIR / "models" / "xgboost.pkl"
+RF_PATH = BASE_DIR / "models"
+XGB_PATH = BASE_DIR / "models"
 
 # Load trained models
 @st.cache_resource
