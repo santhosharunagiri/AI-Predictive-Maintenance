@@ -1,7 +1,6 @@
 
 import streamlit as st
 import pandas as pd
-import numpy as np
 import joblib
 from pathlib import Path
 
@@ -12,65 +11,50 @@ st.set_page_config(
     layout="wide"
 )
 
-# Project directory
+# Project Directory
 BASE_DIR = Path(__file__).resolve().parent
 
-# Model file paths
-RF_PATH = BASE_DIR / "models/random_forest.pkl"
-XGB_PATH = BASE_DIR / "models/xgboost.pkl"
+# Model File Paths
+RF_PATH = BASE_DIR / "models" / "random_forest.pkl"
+XGB_PATH = BASE_DIR / "models" / "xgboost.pkl"
 
-# Load trained models
+
+# Load Trained Models
 @st.cache_resource
 def load_models():
 
-    if not RF_PATH.exists():
+    if not RF_PATH.is_file():
         raise FileNotFoundError(
-            f"Random Forest model not found: {models/random_forest.pkl}"
+            f"Random Forest file missing: {RF_PATH}"
         )
 
-    if not XGB_PATH.exists():
+    if not XGB_PATH.is_file():
         raise FileNotFoundError(
-            f"XGBoost model not found: {models/xgboost.pkl}"
+            f"XGBoost file missing: {XGB_PATH}"
         )
 
-    rf = joblib.load(models/random_forest.pkl)
-    xgb = joblib.load(models/xgboost.pkl)
+    rf = joblib.load(RF_PATH)
+    xgb = joblib.load(XGB_PATH)
 
     return rf, xgb
 
 
 # Application Title
 st.title("⚙️ AI-Powered Predictive Maintenance")
+st.caption("Industrial Machine Failure Prediction System")
 
-st.caption(
-    "Industrial Machine Failure Prediction System"
-)
 
-# Load models
+# Load Models
 try:
-
-    try:
     rf_model, xgb_model = load_models()
-    st.success("Models Loaded Successfully!")
+    st.success("Machine Learning Models Loaded Successfully!")
 
 except Exception as e:
     st.error("Model Loading Failed")
     st.write("Error Type:", type(e).__name__)
-    st.write("Error Details:", str(e))
+    st.write("Error Details:", repr(e))
     st.exception(e)
     st.stop()
-
-    st.success(
-        "Machine Learning Models Loaded Successfully!"
-    )
-
-
-except Exception as e:
-    st.error(f"Model loading error: {repr(e)}")
-    st.write("Error Type:", type(e).__name__)
-    st.exception(e)
-    st.stop()
-
 
 
 st.divider()
@@ -81,7 +65,6 @@ st.subheader("🔧 Machine Sensor Input")
 col1, col2, col3 = st.columns(3)
 
 with col1:
-
     machine_type = st.selectbox(
         "Machine Type",
         ["L", "M", "H"]
@@ -95,7 +78,6 @@ with col1:
     )
 
 with col2:
-
     process_temp = st.number_input(
         "Process Temperature (K)",
         min_value=250.0,
@@ -111,7 +93,6 @@ with col2:
     )
 
 with col3:
-
     torque = st.number_input(
         "Torque (Nm)",
         min_value=0.0,
@@ -130,105 +111,71 @@ with col3:
 st.divider()
 
 # Prediction
-if st.button(
-    "🔍 Predict Machine Failure",
-    type="primary"
-):
+if st.button("🔍 Predict Machine Failure", type="primary"):
 
     input_data = pd.DataFrame([{
-
         "Type": machine_type,
-
         "Air temperature [K]": air_temp,
-
         "Process temperature [K]": process_temp,
-
         "Rotational speed [rpm]": rotational_speed,
-
         "Torque [Nm]": torque,
-
         "Tool wear [min]": tool_wear
-
     }])
 
-    # Random Forest Prediction
-    rf_prediction = int(
-        rf_model.predict(input_data)[0]
-    )
+    try:
+        # Random Forest Prediction
+        rf_prediction = int(rf_model.predict(input_data)[0])
+        rf_probability = rf_model.predict_proba(input_data)[0][1]
 
-    rf_probability = rf_model.predict_proba(
-        input_data
-    )[0][1]
+        # XGBoost Prediction
+        xgb_prediction = int(xgb_model.predict(input_data)[0])
+        xgb_probability = xgb_model.predict_proba(input_data)[0][1]
 
-    # XGBoost Prediction
-    xgb_prediction = int(
-        xgb_model.predict(input_data)[0]
-    )
+        st.subheader("📊 Prediction Results")
 
-    xgb_probability = xgb_model.predict_proba(
-        input_data
-    )[0][1]
+        col1, col2 = st.columns(2)
 
-    st.subheader("📊 Prediction Results")
+        with col1:
+            st.subheader("🌳 Random Forest")
 
-    col1, col2 = st.columns(2)
+            if rf_prediction == 1:
+                st.error("⚠️ Machine Failure Predicted")
+            else:
+                st.success("✅ Machine Healthy")
 
-    with col1:
-
-        st.subheader("🌳 Random Forest")
-
-        if rf_prediction == 1:
-
-            st.error(
-                "⚠️ Machine Failure Predicted"
+            st.metric(
+                "Failure Probability",
+                f"{rf_probability * 100:.2f}%"
             )
 
-        else:
+        with col2:
+            st.subheader("🚀 XGBoost")
 
-            st.success(
-                "✅ Machine Healthy"
+            if xgb_prediction == 1:
+                st.error("⚠️ Machine Failure Predicted")
+            else:
+                st.success("✅ Machine Healthy")
+
+            st.metric(
+                "Failure Probability",
+                f"{xgb_probability * 100:.2f}%"
             )
 
-        st.metric(
-            "Failure Probability",
-            f"{rf_probability * 100:.2f}%"
+        st.divider()
+
+        st.subheader("Sensor Input Summary")
+        st.dataframe(input_data, use_container_width=True)
+
+        st.info(
+            "Predictions are model estimates, "
+            "not guaranteed failure warnings."
         )
 
-    with col2:
-
-        st.subheader("🚀 XGBoost")
-
-        if xgb_prediction == 1:
-
-            st.error(
-                "⚠️ Machine Failure Predicted"
-            )
-
-        else:
-
-            st.success(
-                "✅ Machine Healthy"
-            )
-
-        st.metric(
-            "Failure Probability",
-            f"{xgb_probability * 100:.2f}%"
-        )
-
-    st.divider()
-
-    # Input Summary
-    st.subheader("Sensor Input Summary")
-
-    st.dataframe(
-        input_data,
-        use_container_width=True
-    )
-
-    st.info(
-        "Predictions are model estimates, "
-        "not guaranteed failure warnings."
-    )
+    except Exception as e:
+        st.error("Prediction Failed")
+        st.write("Error Type:", type(e).__name__)
+        st.write("Error Details:", repr(e))
+        st.exception(e)
 
 
 st.divider()
@@ -256,6 +203,4 @@ to predict possible industrial machine failures.
 2. XGBoost Classifier
 """)
 
-st.caption(
-    "AI-Powered Predictive Maintenance System"
-)
+st.caption("AI-Powered Predictive Maintenance System")
