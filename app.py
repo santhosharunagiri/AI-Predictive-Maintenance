@@ -25,16 +25,16 @@ def load_models():
 
     if not RF_PATH.exists():
         raise FileNotFoundError(
-            f"Random Forest model not found: {RF_PATH}"
+            f"Random Forest model not found: {models/random_forest.pkl}"
         )
 
     if not XGB_PATH.exists():
         raise FileNotFoundError(
-            f"XGBoost model not found: {XGB_PATH}"
+            f"XGBoost model not found: {models/xgboost.pkl}"
         )
 
-    rf = joblib.load(RF_PATH)
-    xgb = joblib.load(XGB_PATH)
+    rf = joblib.load(models/random_forest.pkl)
+    xgb = joblib.load(models/xgboost.pkl)
 
     return rf, xgb
 
