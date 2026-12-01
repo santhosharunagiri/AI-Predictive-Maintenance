@@ -14,9 +14,22 @@ st.set_page_config(
 # Load trained models
 @st.cache_resource
 def load_models():
-    rf = joblib.load("models/random_forest.pkl")
-    xgb = joblib.load("models/xgboost.pkl")
+    
+from pathlib import Path
+import joblib
+
+BASE_DIR = Path(__file__).resolve().parent
+
+RF_PATH = BASE_DIR / "models" / "random_forest.pkl"
+XGB_PATH = BASE_DIR / "models" / "xgboost.pkl"
+
+@st.cache_resource
+def load_models():
+    rf = joblib.load(RF_PATH)
+    xgb = joblib.load(XGB_PATH)
     return rf, xgb
+
+  
 
 st.title("⚙️ AI-Powered Predictive Maintenance")
 st.caption("Industrial Machine Failure Prediction System")
