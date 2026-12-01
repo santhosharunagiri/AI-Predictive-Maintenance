@@ -55,10 +55,13 @@ try:
         "Machine Learning Models Loaded Successfully!"
     )
 
-except Exception as e:
 
-    st.error(f"Model loading error: {e}")
+except Exception as e:
+    st.error(f"Model loading error: {repr(e)}")
+    st.write("Error Type:", type(e).__name__)
+    st.exception(e)
     st.stop()
+
 
 
 st.divider()
